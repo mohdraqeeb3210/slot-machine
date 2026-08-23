@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Slot Machine</title>
+<style>
+:root{--ink:#fff4e6;--muted:#e0c090}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1000px 700px at 50% -10%,#3a2408,#160e02);padding:14px;text-align:center}
+h1{margin:0;font-size:clamp(20px,5vw,30px)}p{color:var(--muted);margin:2px;font-size:14px}
+#reels{display:flex;gap:10px;background:#1a1206;padding:16px;border-radius:16px;border:3px solid #a07818}
+.reel{width:82px;height:96px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:52px}
+#msg{min-height:1.4em;font-weight:800;font-size:18px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:#fff;background:#a07818;border:0;border-radius:8px;padding:10px 20px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.hud{color:var(--muted);font-size:15px}
+#pay{font-size:12px;color:#d8b878;line-height:1.6}
+</style></head><body>
+<h1>🎰 Slot Machine</h1>
+<p>Spin the reels and line up a jackpot. Play-money credits — top up is free.</p>
+<div id="reels"><div class="reel" id="r0">🍒</div><div class="reel" id="r1">🍋</div><div class="reel" id="r2">🔔</div></div>
+<div id="msg">Set your bet and Spin!</div>
+<div class="row"><button id="betdn">– Bet</button><b>Bet <span id="bet">1</span></b><button id="betup">+ Bet</button><button id="spin">Spin</button></div>
+<div class="hud">Credits <b id="credits">100</b> · Last win <b id="win">0</b> · Best <b id="best">100</b></div>
+<div id="pay">7️⃣7️⃣7️⃣ 100× · ⭐⭐⭐ 40× · 🔔🔔🔔 20× · 🍋🍋🍋 8× · 🍒🍒🍒 8× · two 🍒 3× · one 🍒 1×</div>
+<script>
+const SYM=['🍒','🍋','🔔','⭐','7️⃣'];
+const POOL=['🍒','🍒','🍒','🍒','🍋','🍋','🍋','🍋','🔔','🔔','🔔','⭐','⭐','7️⃣'];
+const reelEls=[document.getElementById('r0'),document.getElementById('r1'),document.getElementById('r2')];
+const msgEl=document.getElementById('msg'),betEl=document.getElementById('bet'),spinBtn=document.getElementById('spin'),
+  creditsEl=document.getElementById('credits'),winEl=document.getElementById('win'),bestEl=document.getElementById('best');
+let credits=+(localStorage.getItem('slotCredits')||100),bet=1,best=+(localStorage.getItem('slotBest')||100),spinning=false;
+if(credits<1)credits=100;creditsEl.textContent=credits;bestEl.textContent=best;
+function evaluateSpin(a,b,c){if(a===b&&b===c){return{'7️⃣':100,'⭐':40,'🔔':20,'🍋':8,'🍒':8}[a];}
+  const ch=[a,b,c].filter(s=>s==='🍒').length;if(ch===2)return 3;if(ch===1)return 1;return 0;}
+function pick(){return POOL[Math.floor(Math.random()*POOL.length)];}
+function spin(){if(spinning)return;if(credits<bet){msgEl.textContent='Not enough credits — lower your bet.';return;}
+  credits-=bet;creditsEl.textContent=credits;spinning=true;spinBtn.disabled=true;winEl.textContent='0';msgEl.style.color='#fff4e6';msgEl.textContent='Spinning…';
+  const result=[pick(),pick(),pick()];let ticks=0;
+  const iv=setInterval(()=>{reelEls.forEach(el=>el.textContent=pick());ticks++;
+    if(ticks>=14){clearInterval(iv);settle(result);}},70);}
+function settle(result){reelEls.forEach((el,i)=>el.textContent=result[i]);const mult=evaluateSpin(...result),win=mult*bet;
+  credits+=win;creditsEl.textContent=credits;winEl.textContent=win;
+  if(credits>best){best=credits;localStorage.setItem('slotBest',best);bestEl.textContent=best;}
+  localStorage.setItem('slotCredits',credits);
+  msgEl.style.color=win>0?'#ffe08a':'#e0c090';msgEl.textContent=win>0?('🎉 '+(mult>=20?'JACKPOT! ':'')+'Win '+win+'!'):'No win — spin again.';
+  if(credits<1){credits=100;creditsEl.textContent=100;msgEl.textContent+=' (Topped up to 100.)';}
+  spinning=false;spinBtn.disabled=false;}
+spinBtn.onclick=spin;
+document.getElementById('betup').onclick=()=>{if(!spinning&&bet<10){bet++;betEl.textContent=bet;}};
+document.getElementById('betdn').onclick=()=>{if(!spinning&&bet>1){bet--;betEl.textContent=bet;}};
+window.__READY__=true;
+</script></body></html>
